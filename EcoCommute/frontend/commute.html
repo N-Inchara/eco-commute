@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Daily Commute</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="grid" style="grid-template-columns: 1fr; max-width: 600px; margin: 0 auto;">
+      <div class="card">
+        <h2 class="card-title">Log Daily Commute</h2>
+        
+        <form id="commuteForm">
+          <div class="form-group">
+            <label for="mode">Transport Mode</label>
+            <select id="mode" class="form-control" required>
+              <option value="Cycle">Cycle</option>
+              <option value="Carpool">Carpool</option>
+              <option value="Bus">Bus</option>
+              <option value="Work From Home">Work From Home</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="distance">Distance Travelled (km)</label>
+            <input type="number" id="distance" class="form-control" placeholder="e.g. 15" required min="0" step="0.1">
+          </div>
+          
+          <button type="submit" class="btn btn-primary btn-block">Submit Commute</button>
+        </form>
+        
+        <div id="commuteResult" class="card mt-2 d-none" style="background-color: var(--primary-color); color: white;">
+          <h3 style="color: white; margin-bottom: 0.5rem;">Commute Logged Successfully!</h3>
+          <p>Green Points Earned: <strong id="resPoints"></strong></p>
+          <p>CO2 Saved: <strong id="resCO2"></strong> kg</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      // Auto-fill distance if available from map
+      const storedDistance = localStorage.getItem('lastCalculatedDistance');
+      if (storedDistance) {
+        document.getElementById('distance').value = storedDistance;
+        localStorage.removeItem('lastCalculatedDistance');
+      }
+
+      document.getElementById('commuteForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mode = document.getElementById('mode').value;
+        const distance = document.getElementById('distance').value;
+        
+        try {
+          const res = await fetch('http://localhost:3000/api/commute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ empId, mode, distance })
+          });
+          
+          const data = await res.json();
+          if (res.ok) {
+            document.getElementById('resPoints').innerText = data.points;
+            document.getElementById('resCO2').innerText = data.co2Saved.toFixed(2);
+            document.getElementById('commuteResult').classList.remove('d-none');
+            document.getElementById('commuteForm').reset();
+          } else {
+            alert('Error: ' + data.error);
+          }
+        } catch (err) {
+          alert('Failed to connect to server.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

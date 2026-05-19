@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Register</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="grid" style="grid-template-columns: 1fr; max-width: 500px; margin: 0 auto;">
+      <div class="card">
+        <div class="text-center mb-2">
+          <h2 class="card-title">Employee Registration</h2>
+          <p class="text-light">Create a password to access your account</p>
+        </div>
+        
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="empId">Employee ID</label>
+            <input type="text" id="empId" class="form-control" placeholder="e.g. EMP001" required>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" class="form-control" placeholder="your@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Create Password</label>
+            <input type="password" id="password" class="form-control" required>
+          </div>
+          <div id="registerError" style="color: var(--danger-color); margin-bottom: 1rem;"></div>
+          <div id="registerSuccess" style="color: var(--primary-color); margin-bottom: 1rem;"></div>
+          <button type="submit" class="btn btn-primary btn-block">Register</button>
+        </form>
+        <p class="text-center mt-1">
+          Already have an account? <a href="index.html">Login here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const empId = document.getElementById('empId').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      
+      try {
+        const res = await fetch('http://localhost:3000/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ empId, email, password })
+        });
+        
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('registerError').innerText = data.error;
+          document.getElementById('registerSuccess').innerText = '';
+        } else {
+          document.getElementById('registerSuccess').innerText = 'Registration successful! You can now login.';
+          document.getElementById('registerError').innerText = '';
+          document.getElementById('registerForm').reset();
+        }
+      } catch (err) {
+        document.getElementById('registerError').innerText = 'Failed to connect to server.';
+      }
+    });
+  </script>
+</body>
+</html>

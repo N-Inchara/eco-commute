@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Login</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="grid" style="grid-template-columns: 1fr; max-width: 500px; margin: 0 auto;">
+      <div class="card text-center" id="welcomeCard" style="display: none;">
+        <h1 class="card-title" style="font-size: 2rem;">Welcome Back!</h1>
+        <p class="mb-2">You are currently logged in.</p>
+        <a href="profile.html" class="btn btn-primary">Go to Profile</a>
+      </div>
+
+      <div class="card" id="loginCard">
+        <div class="text-center mb-2">
+          <h2 class="card-title">Login to EcoCommute</h2>
+          <p class="text-light">Enter your credentials to continue</p>
+        </div>
+        
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="empId">Employee ID</label>
+            <input type="text" id="empId" class="form-control" placeholder="e.g. EMP001" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" class="form-control" required>
+          </div>
+          <div id="loginError" style="color: var(--danger-color); margin-bottom: 1rem;"></div>
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+        <p class="text-center mt-1">
+          Don't have an account? <a href="register.html">Register here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const storedEmpId = localStorage.getItem('empId');
+      if (storedEmpId) {
+        document.getElementById('loginCard').style.display = 'none';
+        document.getElementById('welcomeCard').style.display = 'block';
+      }
+
+      document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const empId = document.getElementById('empId').value;
+        const password = document.getElementById('password').value;
+        
+        try {
+          const res = await fetch('http://localhost:3000/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ empId, password })
+          });
+          
+          const data = await res.json();
+          if (!res.ok) {
+            document.getElementById('loginError').innerText = data.error;
+          } else {
+            localStorage.setItem('empId', data.empId);
+            window.location.href = 'profile.html';
+          }
+        } catch (err) {
+          document.getElementById('loginError').innerText = 'Failed to connect to server.';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

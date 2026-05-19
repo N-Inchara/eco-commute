@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Carpool</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    
+    <div class="card mb-2" id="vendorSection" style="display: none; background-color: #E8F8F5; border-left: 5px solid var(--primary-color);">
+      <h2 class="card-title">Vendor Dashboard - Create Carpool</h2>
+      <form id="createCarpoolForm">
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="form-group">
+            <label>Car Name / Model</label>
+            <input type="text" id="carName" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Pickup Location</label>
+            <input type="text" id="pickupLocation" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Available Seats</label>
+            <input type="number" id="seats" class="form-control" required min="1" max="10">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-1">Create Carpool Route</button>
+      </form>
+      <div id="vendorMsg" class="mt-1" style="color: var(--primary-dark); font-weight: bold;"></div>
+    </div>
+
+    <h2 class="mb-1">Available Carpools</h2>
+    <div class="grid" id="carpoolsList">
+      <!-- Carpools injected here -->
+      <p>Loading carpools...</p>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      // Let's assume anyone can be a vendor for demo purposes
+      document.getElementById('vendorSection').style.display = 'block';
+      
+      const loadCarpools = async () => {
+        try {
+          const res = await fetch('http://localhost:3000/api/carpools');
+          const carpools = await res.json();
+          const list = document.getElementById('carpoolsList');
+          list.innerHTML = '';
+          
+          if (carpools.length === 0) {
+            list.innerHTML = '<p>No active carpools available right now.</p>';
+            return;
+          }
+          
+          carpools.forEach(cp => {
+            const hasJoined = cp.joinedEmployees.includes(empId);
+            const isFull = cp.joinedEmployees.length >= cp.seats;
+            const remaining = cp.seats - cp.joinedEmployees.length;
+            
+            let btnHtml = '';
+            if (hasJoined) {
+              btnHtml = `<button class="btn btn-danger btn-block" onclick="leaveCarpool('${cp._id}')">Leave Carpool</button>`;
+            } else if (isFull) {
+              btnHtml = `<button class="btn btn-secondary btn-block" disabled>Full</button>`;
+            } else {
+              btnHtml = `<button class="btn btn-primary btn-block" onclick="joinCarpool('${cp._id}')">Join Carpool</button>`;
+            }
+
+            list.innerHTML += `
+              <div class="card">
+                <h3 class="card-title">${cp.pickupLocation}</h3>
+                <p><strong>Car:</strong> ${cp.carName}</p>
+                <p><strong>Vendor/Driver:</strong> ${cp.vendorId}</p>
+                <p><strong>Seats Remaining:</strong> ${remaining} / ${cp.seats}</p>
+                <div class="mt-1">${btnHtml}</div>
+              </div>
+            `;
+          });
+        } catch (e) {
+          document.getElementById('carpoolsList').innerHTML = '<p>Failed to load carpools.</p>';
+        }
+      };
+
+      await loadCarpools();
+
+      document.getElementById('createCarpoolForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          vendorId: empId,
+          empId: empId,
+          carName: document.getElementById('carName').value,
+          pickupLocation: document.getElementById('pickupLocation').value,
+          seats: document.getElementById('seats').value
+        };
+        
+        try {
+          const res = await fetch('http://localhost:3000/api/createCarpool', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            document.getElementById('vendorMsg').innerText = 'Carpool created!';
+            document.getElementById('createCarpoolForm').reset();
+            loadCarpools();
+          }
+        } catch (e) {
+          document.getElementById('vendorMsg').innerText = 'Error creating carpool.';
+        }
+      });
+      
+      window.joinCarpool = async (id) => {
+        await fetch('http://localhost:3000/api/joinCarpool', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ carpoolId: id, empId })
+        });
+        loadCarpools();
+      };
+
+      window.leaveCarpool = async (id) => {
+        await fetch('http://localhost:3000/api/leaveCarpool', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ carpoolId: id, empId })
+        });
+        loadCarpools();
+      };
+    });
+  </script>
+</body>
+</html>

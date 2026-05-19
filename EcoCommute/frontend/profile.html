@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Profile</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="grid" style="grid-template-columns: 1fr;">
+      <div class="card">
+        <h2 class="card-title">Employee Profile</h2>
+        <div id="profileDetails" class="d-none">
+          <p><strong>Name:</strong> <span id="pName"></span></p>
+          <p><strong>Employee ID:</strong> <span id="pEmpId"></span></p>
+          <p><strong>Department:</strong> <span id="pDept"></span></p>
+          <p><strong>Area/Pincode:</strong> <span id="pArea"></span></p>
+          <p><strong>Shift Timing:</strong> <span id="pShift"></span></p>
+          <p><strong>Preferred Transport Mode:</strong> <span id="pMode"></span></p>
+        </div>
+        <div id="loadingMsg">Loading profile...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/profile/${empId}`);
+        const user = await res.json();
+        
+        if (res.ok) {
+          document.getElementById('pName').innerText = user.name || 'N/A';
+          document.getElementById('pEmpId').innerText = user.empId || 'N/A';
+          document.getElementById('pDept').innerText = user.department || 'N/A';
+          document.getElementById('pArea').innerText = user.area || 'N/A';
+          document.getElementById('pShift').innerText = user.shift || 'N/A';
+          document.getElementById('pMode').innerText = user.transportMode || 'N/A';
+          
+          document.getElementById('loadingMsg').classList.add('d-none');
+          document.getElementById('profileDetails').classList.remove('d-none');
+        }
+      } catch (err) {
+        document.getElementById('loadingMsg').innerText = 'Failed to load profile data.';
+      }
+    });
+  </script>
+</body>
+</html>

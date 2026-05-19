@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - History</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #ddd; }
+    th { background-color: var(--primary-color); color: white; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2 class="card-title">Commute History</h2>
+      <div style="overflow-x: auto;">
+        <table id="historyTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Mode</th>
+              <th>Distance (km)</th>
+              <th>CO2 Saved (kg)</th>
+              <th>Points Earned</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="5">Loading history...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      try {
+        const res = await fetch(`http://localhost:3000/api/history/${empId}`);
+        const history = await res.json();
+        
+        const tbody = document.getElementById('historyBody');
+        tbody.innerHTML = '';
+        
+        if (history.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5">No commute history found.</td></tr>';
+          return;
+        }
+        
+        history.forEach(log => {
+          const date = new Date(log.date).toLocaleDateString();
+          tbody.innerHTML += `
+            <tr>
+              <td>${date}</td>
+              <td>${log.mode}</td>
+              <td>${log.distance}</td>
+              <td>${log.co2Saved.toFixed(2)}</td>
+              <td>${log.points}</td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        document.getElementById('historyBody').innerHTML = '<tr><td colspan="5">Failed to load history.</td></tr>';
+      }
+    });
+  </script>
+</body>
+</html>

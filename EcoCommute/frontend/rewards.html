@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Rewards</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .badge {
+      display: inline-block;
+      padding: 1rem;
+      border-radius: 50%;
+      background-color: var(--accent-color);
+      color: white;
+      font-weight: bold;
+      margin: 0.5rem;
+      box-shadow: var(--shadow);
+      text-align: center;
+      width: 100px;
+      height: 100px;
+      line-height: 70px; /* simple centering */
+    }
+    .badge.locked {
+      background-color: #ddd;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="text-center mb-2">
+      <h2>Your Green Rewards</h2>
+      <p>Earn points by choosing sustainable commute options!</p>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="card stat-card">
+        <h3 class="card-title">Total Points</h3>
+        <div class="stat-value" id="totPoints">0</div>
+      </div>
+      <div class="card stat-card">
+        <h3 class="card-title">Points Today</h3>
+        <div class="stat-value" id="dailyPoints">0</div>
+      </div>
+    </div>
+
+    <div class="card mt-2 text-center">
+      <h3 class="card-title mb-1">Badges</h3>
+      <div id="badgesContainer" class="d-flex" style="justify-content: center; flex-wrap: wrap;">
+        <!-- Badges injected via JS -->
+      </div>
+      <p class="mt-1 text-light" id="rewardEligible"></p>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      try {
+        const res = await fetch(`http://localhost:3000/api/points/${empId}`);
+        const data = await res.json();
+        
+        const tot = data.totalPoints || 0;
+        document.getElementById('totPoints').innerText = tot;
+        document.getElementById('dailyPoints').innerText = data.dailyPoints || 0;
+        
+        const badgesContainer = document.getElementById('badgesContainer');
+        const badgeLevels = [
+          { threshold: 50, name: "Eco Starter", emoji: "🌱" },
+          { threshold: 200, name: "Green Rider", emoji: "🚲" },
+          { threshold: 500, name: "Earth Saver", emoji: "🌍" },
+          { threshold: 1000, name: "Eco Hero", emoji: "🦸" }
+        ];
+        
+        badgeLevels.forEach(b => {
+          const isUnlocked = tot >= b.threshold;
+          badgesContainer.innerHTML += `
+            <div class="badge ${isUnlocked ? '' : 'locked'}" title="${b.name}">
+              <span style="font-size: 2rem;">${b.emoji}</span>
+              <br><small style="line-height:1; display:block; margin-top:-25px">${b.threshold} pts</small>
+            </div>
+          `;
+        });
+        
+        if (tot >= 1000) {
+          document.getElementById('rewardEligible').innerText = "🎉 You are eligible for a free cafeteria meal this month!";
+        } else if (tot >= 500) {
+          document.getElementById('rewardEligible').innerText = "🎉 You are eligible for a free coffee this week!";
+        } else {
+          document.getElementById('rewardEligible').innerText = `Earn ${500 - tot} more points for a free coffee reward!`;
+        }
+        
+      } catch (err) {
+        document.getElementById('totPoints').innerText = 'Error';
+      }
+    });
+  </script>
+</body>
+</html>

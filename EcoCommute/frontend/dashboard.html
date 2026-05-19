@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Manager Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Top Navbar is injected by nav.js -->
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <ul class="sidebar-nav">
+        <li><a href="#overview" class="active" onclick="switchTab('overview', this)">Overview Stats</a></li>
+        <li><a href="#analytics" onclick="switchTab('analytics', this)">Analytics</a></li>
+        <li><a href="#employees" onclick="switchTab('employees', this)">Employee Table</a></li>
+        <li><a href="#leaderboard" onclick="switchTab('leaderboard', this)">Leaderboard</a></li>
+        <li><a href="#impact" onclick="switchTab('impact', this)">Environmental Impact</a></li>
+        <li><a href="#carpools" onclick="switchTab('carpools', this)">Carpool Management</a></li>
+      </ul>
+      
+      <div class="card mt-2" style="padding: 1rem; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;">
+        <h4 style="margin-bottom: 0.5rem;">🔔 Notifications</h4>
+        <ul style="font-size: 0.85rem; padding-left: 1rem;" id="notificationsList">
+          <li><strong>EMP004</strong> reached 1000 points! 🎉</li>
+          <li><strong>EMP012</strong> requested a new carpool route.</li>
+          <li><strong>Sales Dept</strong> is leading this week!</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-content">
+      
+      <!-- 1. Overview Section -->
+      <section id="overview" class="tab-content">
+        <h2 class="mb-2">Dashboard Overview</h2>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+          <div class="stat-card-gradient bg-blue">
+            <div class="title">👥 Total Employees</div>
+            <div class="value" id="statEmployees">0</div>
+          </div>
+          <div class="stat-card-gradient bg-green">
+            <div class="title">🌍 Total CO2 Saved</div>
+            <div class="value"><span id="statCO2">0</span> kg</div>
+          </div>
+          <div class="stat-card-gradient bg-yellow">
+            <div class="title">⭐ Total Green Points</div>
+            <div class="value" id="statPoints">0</div>
+          </div>
+          <div class="stat-card-gradient bg-purple">
+            <div class="title">🚗 Active Carpools</div>
+            <div class="value" id="statCarpools">0</div>
+          </div>
+          <div class="stat-card-gradient bg-teal">
+            <div class="title">⛽ Fuel Saved</div>
+            <div class="value"><span id="statFuel">0</span> L</div>
+          </div>
+          <div class="stat-card-gradient bg-red">
+            <div class="title">🚲 Sustainable Trips</div>
+            <div class="value" id="statTrips">0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Analytics Section -->
+      <section id="analytics" class="tab-content d-none">
+        <h2 class="mb-2">Commute Analytics</h2>
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="card">
+            <h3 class="card-title">Transport Mode Usage</h3>
+            <canvas id="modeChart" height="250"></canvas>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Total Distance by Mode (km)</h3>
+            <canvas id="distanceChart" height="250"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Employee Table Section -->
+      <section id="employees" class="tab-content d-none">
+        <h2 class="mb-2">Employee Directory</h2>
+        <div class="filter-bar">
+          <input type="text" id="empSearch" placeholder="Search by name or ID..." onkeyup="filterTable()">
+          <select id="deptFilter" onchange="filterTable()">
+            <option value="All">All Departments</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Sales">Sales</option>
+          </select>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="data-table" id="employeeTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Mode</th>
+                <th>CO2 (kg)</th>
+                <th>Distance (km)</th>
+                <th onclick="sortTable(6)" style="color: var(--primary-dark);">Points ▼</th>
+              </tr>
+            </thead>
+            <tbody id="employeeBody">
+              <tr><td colspan="7">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Leaderboard Section -->
+      <section id="leaderboard" class="tab-content d-none">
+        <h2 class="mb-2">Top Eco-Friendly Employees</h2>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Name</th>
+                <th>Green Points</th>
+                <th>Badge / Status</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. Environmental Impact Section -->
+      <section id="impact" class="tab-content d-none">
+        <h2 class="mb-2">Environmental Impact Equivalents</h2>
+        <div class="grid">
+          <div class="card text-center" style="border: 2px solid var(--primary-color);">
+            <div style="font-size: 4rem;">🌳</div>
+            <h3 class="card-title mt-1">Trees Equivalent</h3>
+            <p style="font-size: 1.2rem;">Our company has saved enough CO2 equivalent to planting <strong id="impactTrees" style="color: var(--primary-dark); font-size: 1.5rem;">0</strong> mature trees!</p>
+            <p class="text-light mt-1">(Calculation: 1 mature tree absorbs ~21 kg of CO2 per year)</p>
+          </div>
+          <div class="card text-center" style="border: 2px solid var(--secondary-color);">
+            <div style="font-size: 4rem;">⛽</div>
+            <h3 class="card-title mt-1">Fuel & Pollution Avoided</h3>
+            <p style="font-size: 1.2rem;">By choosing sustainable options, we avoided burning <strong id="impactFuel" style="color: var(--secondary-color); font-size: 1.5rem;">0</strong> Liters of fuel.</p>
+            <p class="text-light mt-1">Significantly reducing smog and particulate matter in our city.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Carpool Management Section -->
+      <section id="carpools" class="tab-content d-none">
+        <h2 class="mb-2">Active Carpools</h2>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Vendor ID</th>
+                <th>Car / Model</th>
+                <th>Pickup Location</th>
+                <th>Capacity</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="carpoolBody">
+              <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script>
+    // Tab Switching Logic
+    function switchTab(tabId, element) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('d-none'));
+      document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+      
+      document.getElementById(tabId).classList.remove('d-none');
+      element.classList.add('active');
+    }
+
+    let allEmployees = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Fetch Stats
+      try {
+        const statRes = await fetch('http://localhost:3000/api/stats');
+        const stats = await statRes.json();
+        document.getElementById('statEmployees').innerText = stats.totalEmployees;
+        document.getElementById('statCO2').innerText = stats.totalCO2;
+        document.getElementById('statPoints').innerText = stats.totalPoints;
+        document.getElementById('statCarpools').innerText = stats.totalCarpools;
+        document.getElementById('statFuel').innerText = stats.fuelSaved;
+        document.getElementById('statTrips').innerText = stats.totalTrips;
+        
+        document.getElementById('impactTrees').innerText = stats.treesEquivalent;
+        document.getElementById('impactFuel').innerText = stats.fuelSaved;
+      } catch (err) {
+        console.error('Error fetching stats', err);
+      }
+
+      // 2. Fetch Employees
+      try {
+        const empRes = await fetch('http://localhost:3000/api/employees');
+        allEmployees = await empRes.json();
+        renderEmployeeTable(allEmployees);
+      } catch (err) {
+        console.error('Error fetching employees');
+      }
+
+      // 3. Fetch Leaderboard
+      try {
+        const leadRes = await fetch('http://localhost:3000/api/leaderboard');
+        const leaderboard = await leadRes.json();
+        const lBody = document.getElementById('leaderboardBody');
+        lBody.innerHTML = '';
+        
+        leaderboard.slice(0, 10).forEach((user, index) => {
+          let badgeClass = 'badge-default';
+          if (user.badge.includes('Champion')) badgeClass = 'badge-champion';
+          else if (user.badge.includes('Hero')) badgeClass = 'badge-hero';
+          else if (user.badge.includes('Warrior')) badgeClass = 'badge-warrior';
+          
+          lBody.innerHTML += `
+            <tr>
+              <td style="font-weight:bold;">#${index + 1}</td>
+              <td>${user.name}</td>
+              <td><strong>${user.points}</strong></td>
+              <td><span class="status-badge ${badgeClass}">${user.badge}</span></td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error('Error fetching leaderboard');
+      }
+
+      // 4. Fetch Analytics
+      try {
+        const analyticsRes = await fetch('http://localhost:3000/api/analytics');
+        const analyticsData = await analyticsRes.json();
+        
+        // Doughnut Chart (Mode Usage)
+        new Chart(document.getElementById('modeChart').getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: analyticsData.modes,
+            datasets: [{
+              data: analyticsData.counts,
+              backgroundColor: ['#3498DB', '#9B59B6', '#F1C40F', '#2ECC71']
+            }]
+          }
+        });
+
+        // Bar Chart (Distance)
+        new Chart(document.getElementById('distanceChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: analyticsData.modes,
+            datasets: [{
+              label: 'Distance (km)',
+              data: analyticsData.distances,
+              backgroundColor: '#1ABC9C'
+            }]
+          },
+          options: { scales: { y: { beginAtZero: true } } }
+        });
+      } catch (err) {
+        console.error('Error fetching analytics');
+      }
+
+      // 5. Fetch Carpools
+      try {
+        const carpoolRes = await fetch('http://localhost:3000/api/carpools');
+        const carpools = await carpoolRes.json();
+        const cBody = document.getElementById('carpoolBody');
+        cBody.innerHTML = '';
+        
+        if (carpools.length === 0) cBody.innerHTML = '<tr><td colspan="5">No active carpools.</td></tr>';
+        
+        carpools.forEach(cp => {
+          cBody.innerHTML += `
+            <tr>
+              <td>${cp.vendorId}</td>
+              <td>${cp.carName}</td>
+              <td>${cp.pickupLocation}</td>
+              <td>${cp.joinedEmployees.length} / ${cp.seats} Filled</td>
+              <td>
+                <button class="btn btn-danger" style="padding: 0.3rem 0.8rem;" onclick="removeCarpool('${cp._id}')">Remove</button>
+              </td>
+            </tr>
+          `;
+        });
+      } catch (err) {
+        console.error('Error fetching carpools');
+      }
+    });
+
+    // Employee Table Filtering & Rendering
+    function renderEmployeeTable(data) {
+      const tbody = document.getElementById('employeeBody');
+      tbody.innerHTML = '';
+      data.forEach(emp => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${emp.empId}</td>
+            <td>${emp.name}</td>
+            <td>${emp.department}</td>
+            <td>${emp.transportMode}</td>
+            <td>${emp.co2Saved}</td>
+            <td>${emp.distanceTravelled}</td>
+            <td style="font-weight:bold; color:var(--primary-dark);">${emp.totalPoints}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function filterTable() {
+      const search = document.getElementById('empSearch').value.toLowerCase();
+      const dept = document.getElementById('deptFilter').value;
+      
+      const filtered = allEmployees.filter(emp => {
+        const matchesSearch = emp.name.toLowerCase().includes(search) || emp.empId.toLowerCase().includes(search);
+        const matchesDept = dept === 'All' || emp.department === dept;
+        return matchesSearch && matchesDept;
+      });
+      renderEmployeeTable(filtered);
+    }
+
+    let sortAsc = false;
+    function sortTable(colIndex) {
+      sortAsc = !sortAsc;
+      const sorted = [...allEmployees].sort((a, b) => {
+        // hardcoding colIndex 6 as points for this example
+        return sortAsc ? a.totalPoints - b.totalPoints : b.totalPoints - a.totalPoints;
+      });
+      renderEmployeeTable(sorted);
+    }
+
+    window.removeCarpool = async (id) => {
+      if (confirm('Are you sure you want to remove this carpool?')) {
+        await fetch(`http://localhost:3000/api/carpool/${id}`, { method: 'DELETE' });
+        location.reload(); // simple reload to fetch fresh data
+      }
+    };
+  </script>
+</body>
+</html>

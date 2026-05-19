@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCommute - Map</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="card mb-2">
+      <h2 class="card-title">Live GPS Commute Tracking</h2>
+      <p>Your current location and distance to the office.</p>
+      
+      <div id="map" style="margin-top: 1rem;"></div>
+      
+      <div class="text-center mt-2">
+        <h3 id="distanceText">Calculating distance...</h3>
+        <button id="saveDistanceBtn" class="btn btn-primary mt-1 d-none">Use this Distance in Commute</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const empId = localStorage.getItem('empId');
+      if (!empId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      let officeLat = 13.340881;
+      let officeLng = 77.100645;
+      
+      try {
+        const res = await fetch('http://localhost:3000/api/officeLocation');
+        const data = await res.json();
+        officeLat = data.lat;
+        officeLng = data.lng;
+      } catch (e) {
+        console.error('Could not fetch office location, using default Tumkur coords.');
+      }
+
+      const map = L.map('map').setView([officeLat, officeLng], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      // Office Marker
+      const officeIcon = L.icon({
+        iconUrl: 'https://cdn-icons-png.flaticon.com/512/3004/3004456.png',
+        iconSize: [40, 40],
+        iconAnchor: [20, 40]
+      });
+      L.marker([officeLat, officeLng], {icon: officeIcon}).addTo(map).bindPopup("<b>Office Location</b>");
+
+      // User Marker
+      const userIcon = L.icon({
+        iconUrl: 'https://cdn-icons-png.flaticon.com/512/3204/3204905.png',
+        iconSize: [40, 40],
+        iconAnchor: [20, 40]
+      });
+      
+      let userMarker = null;
+      let routeLine = null;
+
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(async (position) => {
+          const userLat = position.coords.latitude;
+          const userLng = position.coords.longitude;
+
+          userMarker = L.marker([userLat, userLng], {icon: userIcon}).addTo(map).bindPopup("<b>Your Location</b>").openPopup();
+          
+          // Draw Line
+          routeLine = L.polyline([[userLat, userLng], [officeLat, officeLng]], {color: 'green'}).addTo(map);
+          
+          // Fit map to show both markers
+          map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+
+          // Calculate distance
+          try {
+            const distRes = await fetch('http://localhost:3000/api/userLocation', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lat: userLat, lng: userLng })
+            });
+            const distData = await distRes.json();
+            document.getElementById('distanceText').innerText = `Distance to office: ${distData.distance} km`;
+            
+            const saveBtn = document.getElementById('saveDistanceBtn');
+            saveBtn.classList.remove('d-none');
+            saveBtn.addEventListener('click', () => {
+              localStorage.setItem('lastCalculatedDistance', distData.distance);
+              window.location.href = 'commute.html';
+            });
+            
+          } catch (e) {
+            document.getElementById('distanceText').innerText = `Could not calculate exact distance.`;
+          }
+
+        }, (error) => {
+          document.getElementById('distanceText').innerText = `Location access denied. Please enable GPS.`;
+        });
+      } else {
+        document.getElementById('distanceText').innerText = `Geolocation is not supported by your browser.`;
+      }
+    });
+  </script>
+</body>
+</html>
